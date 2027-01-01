@@ -100,6 +100,13 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
+  <meta name="theme-color" content="#D97706" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="واحة القصص" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -122,6 +129,10 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="installAppBtn" class="hidden px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-extrabold items-center gap-1 shadow transition" title="تثبيت التطبيق على الجوال">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>تثبيت</span>
+        </button>
         <div class="flex items-center gap-1 bg-amber-100 text-amber-900 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border border-amber-200">
           <i data-lucide="star" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-500 text-amber-500"></i>
           <span id="headerStars">0</span>
@@ -1226,6 +1237,45 @@
     updateHeader();
     renderGrid();
     refreshIcons();
+  
+    // PWA Install Prompt & Service Worker Registration
+    let deferredPrompt = null;
+    const installBtn = document.getElementById("installAppBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) {
+        installBtn.classList.remove("hidden");
+        installBtn.classList.add("flex");
+      }
+    });
+    if (installBtn) {
+      installBtn.addEventListener("click", async () => {
+        if (!deferredPrompt) {
+          showToast("من قائمة المتصفح (⋮) اختر «تثبيت التطبيق»");
+          return;
+        }
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          installBtn.classList.add("hidden");
+          installBtn.classList.remove("flex");
+          showToast("جاري تثبيت «واحة القصص» على جهازك! 🎉");
+        }
+        deferredPrompt = null;
+      });
+    }
+    window.addEventListener("appinstalled", () => {
+      if (installBtn) {
+        installBtn.classList.add("hidden");
+        installBtn.classList.remove("flex");
+      }
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
